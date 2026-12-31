@@ -204,8 +204,10 @@ impl<'a> Parser<'a> {
 fn escape(text: &[u8], bytes: &mut [u8; 4]) -> Option<(usize, usize)> {
     let table = [(b'b', 0x08), (b'f', 0x0C), (b'n', b'\n'), (b'r', b'\r'), (b't', b'\t'),
                  (b'"', b'"'), (b'\\', b'\\'), (b'/', b'/')];
-    if text[1] == b'u' { return utf16_literal(text, bytes); }
-    bytes[0] = table.iter().find(|(letter, _)| *letter == text[1])?.1;
+    // A `\u` whose places held a backslash can leave one alone at the end: its letter is then the closing quote.
+    let after = text.get(1).copied().unwrap_or(b'"');
+    if after == b'u' { return utf16_literal(text, bytes); }
+    bytes[0] = table.iter().find(|(letter, _)| *letter == after)?.1;
     Some((2, 1))
 }
 
